@@ -50,12 +50,14 @@ Move away and it's gone.
 | Pull down, then drag into an app | Send a copy. It stays on the line. |
 | Pull down, then drag into a folder | Keep it there. It leaves the line. |
 | Pin, from the right-click menu | A paperclip holds it: it never falls off a full line and stays up through Take everything down. |
+| Take down cards older than, in Settings | Off at first. After 1, 3 or 7 days, old cards come down by themselves, all in one step Undo brings back. Pinned cards stay. |
 | Tidy up the line, in the menu bar | Snap every card back into even slots. |
 | Drag to the Trash, or click the cross | Let it go. |
 | Click Undo, or press <kbd>⌘</kbd>&thinsp;<kbd>Z</kbd> with the pointer on the line | Hang it back up where it was. The last ten things you let go can come back, including cards that fell off a full line. |
 | Rest the pointer in the menu bar | Bring the line down on that screen. How quickly is up to you, in Settings. |
 | Click anything in the menu bar | Put it away. |
 | <kbd>⌃</kbd>&thinsp;<kbd>⌥</kbd>&thinsp;<kbd>S</kbd> | Show or hide the line. Change it in Settings. |
+| <kbd>1</kbd> to <kbd>9</kbd>, after the shortcut | Copy that card and put the line away. The cards show their numbers; <kbd>Esc</kbd> puts the line away. |
 
 <br>
 

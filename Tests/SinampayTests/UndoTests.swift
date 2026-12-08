@@ -173,6 +173,39 @@ import Testing
         #expect(live == [ids[1]])
     }
 
+    /// Keyboard numbers follow the cards as they hang, left to right, even
+    /// after one is slid along the line.
+    @Test func cardsAreNumberedLeftToRight() throws {
+        let ids = try hang(["a", "b", "c"])
+        #expect(line.card(numbered: 1) == ids[0])
+        #expect(line.number(of: ids[2]) == 3)
+
+        line.beginSlide(ids[2], pointerX: line.x(of: ids[2], width: line.width)!)
+        line.slide(ids[2], pointerX: 0)
+        line.endSlide(ids[2])
+        #expect(line.card(numbered: 1) == ids[2])
+        #expect(line.card(numbered: 4) == nil)
+    }
+
+    /// Old cards come down in one step that Undo brings back; pinned and
+    /// recent ones stay.
+    @Test func oldCardsComeDownByThemselves() throws {
+        let ids = try hang(["old", "pinned", "new"])
+        let weekAgo = Date().addingTimeInterval(-8 * 24 * 60 * 60)
+        for id in ids.prefix(2) {
+            let url = try #require(line.items.first { $0.id == id }?.url)
+            try FileManager.default.setAttributes([.creationDate: weekAgo], ofItemAtPath: url.path)
+        }
+        line.togglePin(ids[1])
+
+        line.expire(days: 0)
+        #expect(live == ids)
+        line.expire(days: 7)
+        #expect(live == [ids[1], ids[2]])
+        line.undo()
+        #expect(live == ids)
+    }
+
     @Test func aTrashedCardComesBackFromTheTrash() throws {
         let ids = try hang(["trashed"])
         let url = try #require(line.items.first?.url)

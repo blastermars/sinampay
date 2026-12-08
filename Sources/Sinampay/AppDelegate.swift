@@ -17,6 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var safetyWatcher: ScreenshotWatcher?
     private(set) var clipboard: ClipboardWatcher!
     private var folderCheck: Timer?
+    private var expiry: Timer?
     private var signalSources: [DispatchSourceSignal] = []
     private var hotKey: HotKey?
     private let settings = SettingsWindow()
@@ -32,7 +33,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var isRevealed = false
     /// Opened on purpose with the shortcut or the menu: it stays down until
     /// the cursor has visited it and left, or the shortcut is pressed again.
-    private var pinned = false
+    private var pinned = false {
+        didSet { if !pinned { keyboard = false } }
+    }
+    /// Opened with the shortcut: the cards are numbered, 1 to 9 copy one
+    /// and Esc puts the line away. The keys are held only while it lasts.
+    private var keyboard = false {
+        didSet {
+            guard keyboard != oldValue else { return }
+            line.keyboardMode = keyboard
+            keyboardKeys = keyboard ? makeKeyboardKeys() : []
+        }
+    }
+    private var keyboardKeys: [HotKey] = []
     /// A new screenshot shows itself for a moment, then tucks away.
     private var peekUntil = Date.distantPast
     private var hotZoneSince: Date?
@@ -73,6 +86,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         restoreSettingsOnTermination()
         startWatcher()
         startFolderCheck()
+        startExpiry()
 
         clipboard = ClipboardWatcher { [weak self] url, screenshot in
             guard let self else { return }
@@ -206,6 +220,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         timer.tolerance = 1
         RunLoop.main.add(timer, forMode: .common)
         folderCheck = timer
+    }
+
+    /// Old cards come down at launch and then once an hour, if chosen.
+    private func startExpiry() {
+        line.expire()
+        let timer = Timer(timeInterval: 60 * 60, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.line.expire() }
+        }
+        timer.tolerance = 5 * 60
+        RunLoop.main.add(timer, forMode: .common)
+        expiry = timer
     }
 
     private func checkWatchedFolder() {
@@ -512,7 +537,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             updateCapacity()
             refresh()
             reveal(pinned: true)
+            keyboard = line.liveCount > 0
         }
+    }
+
+    private func makeKeyboardKeys() -> [HotKey] {
+        let digits = [kVK_ANSI_1, kVK_ANSI_2, kVK_ANSI_3, kVK_ANSI_4, kVK_ANSI_5,
+                      kVK_ANSI_6, kVK_ANSI_7, kVK_ANSI_8, kVK_ANSI_9]
+        var keys = digits.enumerated().map { n, code in
+            HotKey(keyCode: code, modifiers: 0) { [weak self] in
+                guard let self, let id = self.line.card(numbered: n + 1) else { return NSSound.beep() }
+                self.line.copy(id)
+                // Long enough to see "Copied", then the line goes away.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { if self.isRevealed { self.toggle() } }
+            }
+        }
+        keys.append(HotKey(keyCode: kVK_Escape, modifiers: 0) { [weak self] in
+            guard let self, self.isRevealed else { return }
+            self.toggle()
+        })
+        return keys
     }
 
     // MARK: Following the pointer

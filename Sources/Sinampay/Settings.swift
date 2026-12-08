@@ -43,6 +43,8 @@ final class SettingsModel: ObservableObject {
         binding({ _ in AppDelegate.opensAtLogin }, { _, _ in AppDelegate.toggleLaunchAtLogin() }, fallback: false)
     }
 
+    var expireDays: Binding<Int> { binding({ _ in Line.expireDays }, { _, d in Line.expireDays = d }, fallback: 0) }
+
     var shortcutTaken: Bool { HotKey.chosen != nil && app?.hotKeyIsRegistered == false }
 
     // MARK: Ignored apps
@@ -123,6 +125,13 @@ struct SettingsView: View {
                            fil: "Gamit na ng ibang app ang \(AppDelegate.describe(preset))",
                            es: "Otra app ya usa \(AppDelegate.describe(preset))"))
                         .font(.caption).foregroundStyle(.orange)
+                }
+                Picker(L("Take down cards older than", fil: "Hanguin ang mga mas luma sa", es: "Descolgar lo que tenga más de"),
+                       selection: model.expireDays) {
+                    Text(L("Never", fil: "Hindi kailanman", es: "Nunca")).tag(0)
+                    Text(L("1 day", fil: "1 araw", es: "1 día")).tag(1)
+                    Text(L("3 days", fil: "3 araw", es: "3 días")).tag(3)
+                    Text(L("7 days", fil: "7 araw", es: "7 días")).tag(7)
                 }
                 Toggle(L("Sounds", fil: "Tunog", es: "Sonidos"), isOn: model.sounds)
                 Toggle(L("Fiesta banderitas", fil: "Banderitas ng pista", es: "Banderitas de fiesta"), isOn: model.banderitas)

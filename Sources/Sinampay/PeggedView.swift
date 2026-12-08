@@ -101,6 +101,20 @@ struct PeggedView: View {
                         .transition(.scale.combined(with: .opacity))
                 }
             }
+            .overlay(alignment: .bottomLeading) {
+                // Opened with the shortcut: the key that copies this card.
+                if line.keyboardMode, let n = line.number(of: item.id), n <= 9 {
+                    Text("\(n)")
+                        .font(.system(size: 12, weight: .bold, design: .rounded))
+                        .foregroundStyle(.primary)
+                        .frame(width: 22, height: 22)
+                        .glassFrame(circle: true)
+                        .padding(4)
+                        .allowsHitTesting(false)
+                        .transition(.scale.combined(with: .opacity))
+                }
+            }
+            .animation(.spring(response: 0.3, dampingFraction: 0.6), value: line.keyboardMode)
             .animation(.spring(response: 0.3, dampingFraction: 0.6), value: line.isPinned(item.id))
             .overlay(GrabArea(item: item, line: line))
             .overlay(alignment: .bottom) {

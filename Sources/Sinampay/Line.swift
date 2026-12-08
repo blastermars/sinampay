@@ -282,6 +282,45 @@ final class Line: ObservableObject {
         QuickLook.shared.toggle(item.url)
     }
 
+    /// Cards older than this many days come down by themselves; 0 is never.
+    /// Chosen in Settings.
+    nonisolated static var expireDays: Int {
+        get { UserDefaults.standard.integer(forKey: "expireDays") }
+        set { UserDefaults.standard.set(newValue, forKey: "expireDays") }
+    }
+
+    /// Takes down cards whose file is older than the chosen number of days,
+    /// all in one step that Undo brings back. Pinned cards stay.
+    func expire(now: Date = Date(), days: Int = Line.expireDays) {
+        guard days > 0 else { return }
+        let cutoff = now.addingTimeInterval(-Double(days) * 24 * 60 * 60)
+        let group = UUID()
+        for item in items where !item.falling && !pinned.contains(item.id) {
+            var url = item.url
+            url.removeAllCachedResourceValues()
+            let made = (try? url.resourceValues(forKeys: [.creationDateKey]))?.creationDate ?? now
+            if made < cutoff { discard(item.id, quietly: true, group: group) }
+        }
+    }
+
+    /// Opened with the shortcut: cards show their numbers for 1 to 9.
+    @Published var keyboardMode = false
+
+    /// Live cards from left to right, as they hang, numbered from 1.
+    func number(of id: UUID) -> Int? {
+        numbered.firstIndex(of: id).map { $0 + 1 }
+    }
+
+    func card(numbered n: Int) -> UUID? {
+        numbered.indices.contains(n - 1) ? numbered[n - 1] : nil
+    }
+
+    private var numbered: [UUID] {
+        items.indices.filter { !items[$0].falling }
+            .sorted { x(at: $0, width: width) < x(at: $1, width: width) }
+            .map { items[$0].id }
+    }
+
     /// The card under a point on the line, if any.
     func card(at point: CGPoint) -> UUID? {
         hitRects.first { $0.key != Self.undoChipID && $0.value.contains(point) }?.key
