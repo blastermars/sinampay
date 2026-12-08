@@ -55,6 +55,7 @@ struct GrabArea: NSViewRepresentable {
         if !item.isText {
             actions.append((L("Copy with background", fil: "Kopyahin nang may background", es: "Copiar con fondo"),
                             { line.copyWithBackground(id) }))
+            actions.append((L("Copy Text", fil: "Kopyahin ang Teksto", es: "Copiar texto"), { line.copyText(id) }))
         }
         actions.append((L("Quick Look", fil: "Quick Look", es: "Vista rápida"), { line.quickLook(id) }))
         actions.append(line.isPinned(id)

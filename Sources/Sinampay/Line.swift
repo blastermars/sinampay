@@ -251,6 +251,24 @@ final class Line: ObservableObject {
         }
     }
 
+    /// The text in a screenshot, read on this Mac, onto the clipboard.
+    /// A beep when there is none.
+    func copyText(_ id: UUID) {
+        guard let item = items.first(where: { $0.id == id }), !item.isText else { return }
+        let url = item.url
+        DispatchQueue.global(qos: .userInitiated).async {
+            let text = OCR.text(in: url)
+            DispatchQueue.main.async { [weak self] in
+                guard let self, let text else { return NSSound.beep() }
+                let pb = NSPasteboard.general
+                pb.clearContents()
+                pb.setString(text, forType: .string)
+                ClipboardWatcher.ownChangeCount = pb.changeCount
+                self.showCopied(id)
+            }
+        }
+    }
+
     private func showCopied(_ id: UUID) {
         copiedID = id
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in

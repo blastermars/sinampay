@@ -45,7 +45,7 @@ Move away and it's gone.
 | Press and hold | Edit a screenshot, or open a text clip in your text editor. |
 | Double click | Open it. |
 | <kbd>Space</kbd> with the pointer on it | See it large in Quick Look. <kbd>Space</kbd> again puts it away. |
-| Right click | Copy, copy with background, Quick Look, pin, open, edit, share, save or let it go. Clicking a card also brings it in front of any it overlaps. |
+| Right click | Copy, copy with background, copy the text in it, Quick Look, pin, open, edit, share, save or let it go. Clicking a card also brings it in front of any it overlaps. |
 | Drag sideways | Slide it anywhere along the line. It stays where you drop it. |
 | Pull down, then drag into an app | Send a copy. It stays on the line. |
 | Pull down, then drag into a folder | Keep it there. It leaves the line. |
