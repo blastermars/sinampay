@@ -1,6 +1,7 @@
 import AppKit
 import Carbon
 import Combine
+import Quartz
 import ServiceManagement
 import SwiftUI
 
@@ -454,10 +455,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             peekUntil = .distantPast
             panel.ignoresMouseEvents = true
             setUndoKey(false)
+            hoveredID = nil
+            setLookKey(false)
         }
     }
 
     private var undoKey: HotKey?
+    private var lookKey: HotKey?
+    /// The card under the pointer, for Space.
+    private var hoveredID: UUID?
+
+    /// Space shows the card under the pointer in Quick Look. It is held
+    /// only while the pointer is over a card, so typing elsewhere never
+    /// loses a space.
+    private func setLookKey(_ on: Bool) {
+        guard on != (lookKey != nil) else { return }
+        lookKey = on ? HotKey(keyCode: kVK_Space, modifiers: 0) { [weak self] in
+            guard let self, let id = self.hoveredID else { return }
+            self.line.quickLook(id)
+        } : nil
+    }
+
+    // MARK: Quick Look
+
+    override func acceptsPreviewPanelControl(_ panel: QLPreviewPanel!) -> Bool { true }
+
+    override func beginPreviewPanelControl(_ panel: QLPreviewPanel!) {
+        panel.dataSource = QuickLook.shared
+        panel.delegate = QuickLook.shared
+    }
+
+    override func endPreviewPanelControl(_ panel: QLPreviewPanel!) {
+        panel.dataSource = nil
+        panel.delegate = nil
+    }
 
     /// ⌘Z undoes a let go, but only while the pointer is on the line, so
     /// every other app keeps its own ⌘Z.
@@ -616,8 +647,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let inside = NSMouseInRect(mouse, zone, false)
         if inside && pinned { pinned = false }
         setUndoKey(inside && line.canUndo)
+        let local = panel.convertPoint(fromScreen: mouse)
+        hoveredID = line.card(at: CGPoint(x: local.x, y: panel.frame.height - local.y))
+        setLookKey(hoveredID != nil)
 
-        let busy = pinned || GrabView.isDragging || GrabView.isSliding || GrabView.isShowingMenu || GrabView.isSharing
+        let busy = pinned || QuickLook.shared.isShowing || GrabView.isDragging || GrabView.isSliding || GrabView.isShowingMenu || GrabView.isSharing
             || line.pressedID != nil || now < peekUntil
         if inside || busy {
             awaySince = nil

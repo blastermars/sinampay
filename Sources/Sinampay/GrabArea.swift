@@ -56,6 +56,7 @@ struct GrabArea: NSViewRepresentable {
             actions.append((L("Copy with background", fil: "Kopyahin nang may background", es: "Copiar con fondo"),
                             { line.copyWithBackground(id) }))
         }
+        actions.append((L("Quick Look", fil: "Quick Look", es: "Vista rápida"), { line.quickLook(id) }))
         actions.append((L("Open", fil: "Buksan", es: "Abrir"), { line.open(id) }))
         if !item.isText {
             actions.append((L("Edit", fil: "I-edit", es: "Editar"), { line.markup(id) }))

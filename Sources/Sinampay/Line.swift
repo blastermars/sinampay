@@ -245,6 +245,17 @@ final class Line: ObservableObject {
         }
     }
 
+    /// Shows the card large in Quick Look, or puts it away.
+    func quickLook(_ id: UUID) {
+        guard let item = items.first(where: { $0.id == id }) else { return }
+        QuickLook.shared.toggle(item.url)
+    }
+
+    /// The card under a point on the line, if any.
+    func card(at point: CGPoint) -> UUID? {
+        hitRects.first { $0.key != Self.undoChipID && $0.value.contains(point) }?.key
+    }
+
     func open(_ id: UUID) {
         guard let item = items.first(where: { $0.id == id }) else { return }
         NSWorkspace.shared.open(item.url)
