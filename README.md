@@ -48,6 +48,7 @@ Move away and it's gone.
 | Right click | Copy, copy with background, copy the text in it, Quick Look, pin, open, edit, share, save or let it go. Clicking a card also brings it in front of any it overlaps. |
 | Drag sideways | Slide it anywhere along the line. It stays where you drop it. |
 | Pull down, then drag into an app | Send a copy. It stays on the line. |
+| Drag a picture onto the line | Hang it. The line comes down when you reach the menu bar, and the file stays where it is. |
 | Pull down, then drag into a folder | Keep it there. It leaves the line. |
 | Pin, from the right-click menu | A paperclip holds it: it never falls off a full line and stays up through Take everything down. |
 | Take down cards older than, in Settings | Off at first. After 1, 3 or 7 days, old cards come down by themselves, all in one step Undo brings back. Pinned cards stay. |

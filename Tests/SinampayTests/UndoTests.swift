@@ -206,6 +206,14 @@ import Testing
         #expect(live == ids)
     }
 
+    /// Dropped files: images hang, anything else is skipped.
+    @Test func onlyPicturesCanBeDroppedOnTheLine() {
+        #expect(Line.canHang(URL(fileURLWithPath: "/tmp/photo.JPG")))
+        #expect(Line.canHang(URL(fileURLWithPath: "/tmp/shot.png")))
+        #expect(!Line.canHang(URL(fileURLWithPath: "/tmp/notes.pdf")))
+        #expect(!Line.canHang(URL(string: "https://example.com/a.png")!))
+    }
+
     @Test func aTrashedCardComesBackFromTheTrash() throws {
         let ids = try hang(["trashed"])
         let url = try #require(line.items.first?.url)

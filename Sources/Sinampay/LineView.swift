@@ -24,6 +24,8 @@ enum Layout {
 
 struct LineView: View {
     @ObservedObject var line: Line
+    /// A file is being dragged over the line from another app.
+    @State private var dropTargeted = false
 
     var body: some View {
         GeometryReader { geo in
@@ -50,7 +52,18 @@ struct LineView: View {
                         .zIndex(line.zIndex(of: item.id))
                 }
 
-                if line.undoOffered {
+                if dropTargeted {
+                    Text(L("Drop to hang it", fil: "Bitawan para isampay", es: "Suelta para colgarlo"))
+                        .font(.system(size: 12, weight: .semibold))
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .glassFrame(capsule: true)
+                        .position(x: width / 2, y: Layout.panelHeight - 22)
+                        .zIndex(Double(line.items.count + 2))
+                        .transition(.opacity)
+                }
+
+                if line.undoOffered && !dropTargeted {
                     UndoChip(line: line)
                         .position(x: width / 2, y: Layout.panelHeight - 22)
                         .zIndex(Double(line.items.count + 1))
@@ -67,6 +80,13 @@ struct LineView: View {
             .animation(line.revealed ? .spring(response: 0.42, dampingFraction: 0.82)
                                      : .easeIn(duration: 0.22), value: line.revealed)
         }
+        .contentShape(Rectangle())
+        // Images dragged here from Finder or any app hang on the line. The
+        // file stays where it is, like a screenshot on the Desktop.
+        .onDrop(of: [.fileURL], isTargeted: $dropTargeted) { providers in
+            line.hangDropped(providers)
+        }
+        .animation(.easeOut(duration: 0.15), value: dropTargeted)
         .onPreferenceChange(HitRectsKey.self) { rects in
             line.hitRects = rects
         }

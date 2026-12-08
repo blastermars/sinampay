@@ -2,6 +2,7 @@ import AppKit
 import Combine
 import os
 import SwiftUI
+import UniformTypeIdentifiers
 
 let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "Sinampay", category: "line")
 
@@ -167,6 +168,25 @@ final class Line: ObservableObject {
         stacking.removeAll { $0 == id }
         stacking.append(id)
         save()
+    }
+
+    /// Files dropped on the line from another app. Only kinds the line can
+    /// show are taken; whether any was is not known until they load, so
+    /// any file is accepted and the rest are skipped.
+    func hangDropped(_ providers: [NSItemProvider]) -> Bool {
+        let files = providers.filter { $0.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) }
+        for provider in files {
+            _ = provider.loadObject(ofClass: URL.self) { url, _ in
+                guard let url, Line.canHang(url) else { return }
+                DispatchQueue.main.async { [weak self] in self?.hangLater(url) }
+            }
+        }
+        return !files.isEmpty
+    }
+
+    /// Whether a dropped file is something the line can show.
+    nonisolated static func canHang(_ url: URL) -> Bool {
+        url.isFileURL && ScreenshotWatcher.imageExtensions.contains(url.pathExtension.lowercased())
     }
 
     /// The capture has reached the line: the real card takes over.

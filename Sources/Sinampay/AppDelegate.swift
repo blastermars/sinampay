@@ -717,8 +717,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let local = panel.convertPoint(fromScreen: mouse)
         let flipped = CGPoint(x: local.x, y: panel.frame.height - local.y)
         let overPhoto = line.hitRects.values.contains { $0.insetBy(dx: -4, dy: -4).contains(flipped) }
-        if panel.ignoresMouseEvents == overPhoto {
-            panel.ignoresMouseEvents = !overPhoto
+        // A drag that began in another app: the whole line takes the drop.
+        let outsideDrag = NSEvent.pressedMouseButtons & 1 == 1 && line.pressedID == nil
+        let accepts = overPhoto || outsideDrag
+        if panel.ignoresMouseEvents == accepts {
+            panel.ignoresMouseEvents = !accepts
         }
     }
 
