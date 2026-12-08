@@ -18,6 +18,9 @@ final class LinePanel: NSPanel {
         isMovable = false
         becomesKeyOnlyIfNeeded = true
         ignoresMouseEvents = true
+        // Kept out of screen shares, recordings and screenshots: a copied
+        // note on the line can hold something private.
+        sharingType = .none
         contentView = content
     }
 

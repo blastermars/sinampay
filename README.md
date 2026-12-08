@@ -44,7 +44,7 @@ Move away and it's gone.
 | Click | Copy it back to the clipboard. |
 | Press and hold | Edit a screenshot, or open a text clip in your text editor. |
 | Double click | Open it. |
-| Right click | Copy, open, edit, share, save or let it go. Clicking a card also brings it in front of any it overlaps. |
+| Right click | Copy, copy with background, open, edit, share, save or let it go. Clicking a card also brings it in front of any it overlaps. |
 | Drag sideways | Slide it anywhere along the line. It stays where you drop it. |
 | Pull down, then drag into an app | Send a copy. It stays on the line. |
 | Pull down, then drag into a folder | Keep it there. It leaves the line. |
@@ -69,6 +69,10 @@ it hangs: crop it, draw arrows, add text, and it hangs when you're done.
 Cancel, and it hangs as it was. A screenshot taken to the clipboard works too,
 and the clipboard gets the edited version.
 
+Sharing one in a post or a slide? Right-click it and choose **Copy with
+background**: it lands on your clipboard on a fiesta gradient in the colours of
+its sipit, with room around it, rounded corners and a soft shadow.
+
 **Clips** hang too. Copy some text or an image and it joins the line
 quietly, without pulling it down over your work. Text hangs as a little note
 on warm paper. Click it to copy it again. Anything your password manager
@@ -92,7 +96,9 @@ No account. No network. No analytics. Sinampay runs entirely on your Mac.
 Screenshots and clips never leave it. Clips are kept in
 `~/Library/Application Support/Sinampay/Clipboard` while they hang. A clip
 you let go waits in the `Undo` folder beside it, so Undo can bring it back,
-and is deleted for good when Sinampay quits.
+and is deleted for good when Sinampay quits. Only you can open those folders,
+Time Machine leaves them out of backups, and the line is hidden from screen
+sharing and recordings.
 
 <br>
 

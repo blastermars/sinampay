@@ -70,7 +70,7 @@ final class ScreenshotWatcher {
         known = Set(files.map(\.path))
         let fd = open(folder.path, O_EVTONLY)
         guard fd >= 0 else {
-            log.error("Cannot watch \(self.folder.path, privacy: .public)")
+            log.error("Cannot watch \(self.folder.path, privacy: .private)")
             return
         }
         let src = DispatchSource.makeFileSystemObjectSource(

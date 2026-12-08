@@ -51,8 +51,12 @@ struct GrabArea: NSViewRepresentable {
         let keepName = FileManager.default.displayName(atPath: Inbox.originalFolder.path)
         var actions: [(String, () -> Void)] = [
             (L("Copy", fil: "Kopyahin", es: "Copiar"), { line.copy(id) }),
-            (L("Open", fil: "Buksan", es: "Abrir"), { line.open(id) }),
         ]
+        if !item.isText {
+            actions.append((L("Copy with background", fil: "Kopyahin nang may background", es: "Copiar con fondo"),
+                            { line.copyWithBackground(id) }))
+        }
+        actions.append((L("Open", fil: "Buksan", es: "Abrir"), { line.open(id) }))
         if !item.isText {
             actions.append((L("Edit", fil: "I-edit", es: "Editar"), { line.markup(id) }))
         }

@@ -186,7 +186,28 @@ final class Line: ObservableObject {
             pb.writeObjects([entry])
         }
         ClipboardWatcher.ownChangeCount = pb.changeCount
+        showCopied(id)
+    }
 
+    /// The screenshot on a gradient in its sipit's colours, for a post or a
+    /// slide. Drawn away from the main thread: a full screen capture is big.
+    func copyWithBackground(_ id: UUID) {
+        guard let item = items.first(where: { $0.id == id }), !item.isText else { return }
+        let url = item.url, sipit = item.sipit
+        DispatchQueue.global(qos: .userInitiated).async {
+            let png = Background.png(of: url, sipit: sipit)
+            DispatchQueue.main.async { [weak self] in
+                guard let self, let png else { return NSSound.beep() }
+                let pb = NSPasteboard.general
+                pb.clearContents()
+                pb.setData(png, forType: .png)
+                ClipboardWatcher.ownChangeCount = pb.changeCount
+                self.showCopied(id)
+            }
+        }
+    }
+
+    private func showCopied(_ id: UUID) {
         copiedID = id
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in
             if self?.copiedID == id { self?.copiedID = nil }
@@ -211,7 +232,7 @@ final class Line: ObservableObject {
             if undoable { remember(id, movedTo: trashed as URL?, group: group) }
             drop(id, quietly: true)
         } catch {
-            log.error("Could not trash \(item.url.path, privacy: .public): \(error.localizedDescription, privacy: .public)")
+            log.error("Could not trash \(item.url.path, privacy: .private): \(error.localizedDescription, privacy: .public)")
             NSSound.beep()
             drop(id, quietly: true)
         }
@@ -449,7 +470,7 @@ final class Line: ObservableObject {
     private func stash(_ url: URL) -> URL? {
         let target = Self.undoFolder.appendingPathComponent(UUID().uuidString).appendingPathExtension(url.pathExtension)
         do {
-            try FileManager.default.createDirectory(at: Self.undoFolder, withIntermediateDirectories: true)
+            try AppFolders.makePrivate(Self.undoFolder)
             try FileManager.default.moveItem(at: url, to: target)
             return target
         } catch {

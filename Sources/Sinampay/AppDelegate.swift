@@ -216,7 +216,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let expected = ScreenshotWatcher.screenshotFolder().standardizedFileURL
         let healthy = watcher.isHealthy && (safetyWatcher?.isHealthy ?? true)
         if watcher.folder.standardizedFileURL.path != expected.path || !healthy {
-            log.notice("Watching \(expected.path, privacy: .public) again")
+            log.notice("Watching \(expected.path, privacy: .private) again")
             startWatcher()
         }
     }

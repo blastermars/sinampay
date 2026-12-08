@@ -150,6 +150,19 @@ enum AppFolders {
         return support.appendingPathComponent("Sinampay", isDirectory: true)
     }()
 
+    /// A folder for clips: what you copy can be private, so only you can
+    /// open it and Time Machine leaves it out of backups.
+    static func makePrivate(_ folder: URL) throws {
+        let fm = FileManager.default
+        try fm.createDirectory(at: folder, withIntermediateDirectories: true,
+                               attributes: [.posixPermissions: 0o700])
+        try fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        var url = folder
+        try url.setResourceValues(values)
+    }
+
     static func contains(_ url: URL, in folder: URL) -> Bool {
         url.standardizedFileURL.path.hasPrefix(folder.standardizedFileURL.path + "/")
     }
