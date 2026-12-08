@@ -762,6 +762,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(login)
 
         menu.addItem(.separator())
+        menu.addItem(ClosureMenuItem(L("About Sinampay", fil: "Tungkol sa Sinampay", es: "Acerca de Sinampay")) {
+            NSApp.activate(ignoringOtherApps: true)
+            NSApp.orderFrontStandardAboutPanel(nil)
+        })
         menu.addItem(ClosureMenuItem(L("Quit Sinampay", fil: "Isara ang Sinampay", es: "Salir de Sinampay"), key: "q") {
             NSApp.terminate(nil)
         })

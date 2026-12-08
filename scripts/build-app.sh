@@ -11,7 +11,8 @@ FINAL="build/Sinampay.app"
 # and codesign refuses a bundle that carries it.
 STAGING="$(mktemp -d)"
 APP="$STAGING/Sinampay.app"
-VERSION="1.0.0"
+VERSION="1.1.0"
+BUILD="2"
 # Reverse DNS you control, e.g. io.github.<your-username>.Sinampay
 BUNDLE_ID="${BUNDLE_ID:-io.github.blastermars.Sinampay}"
 
@@ -67,7 +68,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleIconFile</key><string>Sinampay</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>${VERSION}</string>
-  <key>CFBundleVersion</key><string>1</string>
+  <key>CFBundleVersion</key><string>${BUILD}</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSUIElement</key><true/>
   <key>NSHighResolutionCapable</key><true/>
