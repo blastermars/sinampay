@@ -43,6 +43,35 @@ final class ClipboardWatcher {
         .init("Pasteboard generator type"),
     ]
 
+    /// Apps whose copies never hang: terminals, where keys and tokens get
+    /// copied without any private mark, and the password apps. The list
+    /// can be changed in Settings.
+    nonisolated static let defaultIgnoredApps = [
+        "com.apple.Terminal",
+        "com.googlecode.iterm2",
+        "com.mitchellh.ghostty",
+        "com.apple.keychainaccess",
+        "com.apple.Passwords",
+    ]
+
+    nonisolated static var ignoredApps: [String] {
+        get { UserDefaults.standard.stringArray(forKey: "clipboardIgnoredApps") ?? defaultIgnoredApps }
+        set { UserDefaults.standard.set(newValue, forKey: "clipboardIgnoredApps") }
+    }
+
+    nonisolated static func ignores(source: String?, in list: [String] = ignoredApps) -> Bool {
+        guard let source else { return false }
+        return list.contains(source)
+    }
+
+    /// The app a copy came from: the one it names itself, for apps that
+    /// follow nspasteboard.org, or else the app in front, which is the one
+    /// you just copied in.
+    private static func source(of pb: NSPasteboard) -> String? {
+        if let named = pb.string(forType: .init("org.nspasteboard.source")), !named.isEmpty { return named }
+        return NSWorkspace.shared.frontmostApplication?.bundleIdentifier
+    }
+
     init(onNew: @escaping (URL, Bool) -> Void) {
         self.onNew = onNew
     }
@@ -72,6 +101,7 @@ final class ClipboardWatcher {
 
         let types = Set(pb.types ?? [])
         guard types.isDisjoint(with: Self.privateTypes) else { return }
+        guard !Self.ignores(source: Self.source(of: pb)) else { return }
         // Files copied in Finder already live somewhere; a screenshot taken
         // straight to the clipboard is an image and does count.
         guard !types.contains(.fileURL) else { return }

@@ -76,8 +76,9 @@ its sipit, with room around it, rounded corners and a soft shadow.
 **Clips** hang too. Copy some text or an image and it joins the line
 quietly, without pulling it down over your work. Text hangs as a little note
 on warm paper. Click it to copy it again. Anything your password manager
-marks as private is never kept, and you can turn clipboard history off from
-the menu bar.
+marks as private is never kept, nor anything copied in Terminal, iTerm,
+Ghostty, Keychain Access or Passwords, and you can turn clipboard history
+off.
 
 <br>
 
