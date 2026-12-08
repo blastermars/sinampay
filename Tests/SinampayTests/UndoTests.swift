@@ -86,11 +86,22 @@ import Testing
         #expect(Set(live) == Set(ids.suffix(Line.undoLimit)))
     }
 
-    @Test func aFullLineLettingGoIsNotUndoable() throws {
+    /// A full line lets the oldest card fall off, and Undo brings it back to
+    /// the front of the line. The line is still full, so the next oldest
+    /// falls in its place, and that one can come back too.
+    @Test func aCardThatFellOffAFullLineComesBack() throws {
         line.maxItems = 2
-        _ = try hang(["a", "b", "c"])
+        let ids = try hang(["a", "b", "c"])
+        #expect(live == [ids[1], ids[2]])
+        #expect(line.canUndo)
+
+        line.undo()
+        #expect(live == [ids[0], ids[2]])
+        #expect(line.canUndo)
+
+        line.undo()
+        #expect(live.contains(ids[1]))
         #expect(line.liveCount == 2)
-        #expect(!line.canUndo)
     }
 
     @Test func aTrashedCardComesBackFromTheTrash() throws {

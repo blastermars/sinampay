@@ -116,10 +116,10 @@ final class Line: ObservableObject {
         stacking.append(item.id)
         // A full line lets the oldest photo fall off the far end. If it is
         // one of ours, its file goes with it, or the folder would fill up
-        // with screenshots and clips nobody can see. Nobody let it go, so
-        // there is nothing to undo.
+        // with screenshots and clips nobody can see. It can still come back
+        // with Undo, like anything you let go yourself.
         while liveCount > maxItems, let oldest = items.first(where: { !$0.falling }) {
-            discard(oldest.id, quietly: true, undoable: false)
+            discard(oldest.id, quietly: true)
         }
         save()
         if !quietly { play("Tink", volume: 0.35) }
@@ -432,10 +432,11 @@ final class Line: ObservableObject {
             return
         }
         // A line that filled up meanwhile makes room, but not by dropping
-        // what was just put back.
+        // what was just put back. What falls off can come back in turn.
+        let bumped = UUID()
         while liveCount > maxItems,
               let oldest = items.first(where: { !$0.falling && !restored.contains($0.id) }) {
-            discard(oldest.id, quietly: true, undoable: false)
+            discard(oldest.id, quietly: true, group: bumped)
         }
         save()
         play("Tink", volume: 0.35)
