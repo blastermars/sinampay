@@ -125,6 +125,35 @@ import Testing
         #expect(live == other + [id])
     }
 
+    /// What was let go just before a quit can still come back after the
+    /// next launch; what was let go long before cannot. The undo folder
+    /// cleaned here is a temporary one, never the app's own.
+    @Test func undoSurvivesARelaunchForTenMinutes() throws {
+        let store = try #require(UserDefaults(suiteName: "SinampayTests-\(UUID().uuidString)"))
+        let stash = folder.appendingPathComponent("Undo", isDirectory: true)
+        try FileManager.default.createDirectory(at: stash, withIntermediateDirectories: true)
+        let stray = stash.appendingPathComponent("stray.txt")
+        try Data("old".utf8).write(to: stray)
+
+        line.undoStore = store
+        let ids = try hang(["a"])
+        let url = try #require(line.items.first?.url)
+        line.discard(ids[0])
+
+        let soon = Line()
+        soon.undoStore = store
+        soon.restoreUndo(now: Date().addingTimeInterval(60), folder: stash)
+        #expect(soon.canUndo)
+        #expect(!FileManager.default.fileExists(atPath: stray.path))
+        soon.undo()
+        #expect(soon.items.map(\.url) == [url])
+
+        let late = Line()
+        late.undoStore = store
+        late.restoreUndo(now: Date().addingTimeInterval(11 * 60), folder: stash)
+        #expect(!late.canUndo)
+    }
+
     @Test func aTrashedCardComesBackFromTheTrash() throws {
         let ids = try hang(["trashed"])
         let url = try #require(line.items.first?.url)

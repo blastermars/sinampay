@@ -97,8 +97,8 @@ No account. No network. No analytics. Sinampay runs entirely on your Mac.
 Screenshots and clips never leave it. Clips are kept in
 `~/Library/Application Support/Sinampay/Clipboard` while they hang. A clip
 you let go waits in the `Undo` folder beside it, so Undo can bring it back,
-and is deleted for good when Sinampay quits. Only you can open those folders,
-Time Machine leaves them out of backups, and the line is hidden from screen
+even after quitting, for ten minutes. Only you can open those folders, Time
+Machine leaves them out of backups, and the line is hidden from screen
 sharing and recordings.
 
 <br>

@@ -53,13 +53,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         Inbox.restoreOnCrash()
         Inbox.repairIfOrphaned()
-        Line.forgetAll()
 
         let host = NSHostingView(rootView: LineView(line: line))
         host.sizingOptions = []
         panel = LinePanel(content: host)
         panel.placeOnScreen()
         updateCapacity()
+        // Undo history first: a card that falls off while the line is
+        // restored is added to it, not written over it.
+        line.undoStore = .standard
+        line.restoreUndo()
         line.restore()
         lastIDs = Set(line.items.map(\.id))
 
@@ -159,7 +162,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         if Inbox.isEnabled { Inbox.restore() }
-        Line.forgetAll()
     }
 
     // MARK: Watching for screenshots
@@ -253,7 +255,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let source = DispatchSource.makeSignalSource(signal: sig, queue: .main)
             source.setEventHandler {
                 if Inbox.isEnabled { Inbox.restore() }
-                Line.forgetAll()
                 exit(0)
             }
             source.resume()

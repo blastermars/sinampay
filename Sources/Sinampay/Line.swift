@@ -425,16 +425,26 @@ final class Line: ObservableObject {
         /// Nil when the file stayed where it was.
         let movedTo: URL?
         let group: UUID
+        var at = Date()
     }
 
-    /// Clips let go this session wait here instead of being deleted, so Undo
-    /// can bring them back. Emptied at launch and at quit.
+    /// Clips let go wait here instead of being deleted, so Undo can bring
+    /// them back, even after a relaunch.
     nonisolated static let undoFolder = AppFolders.base.appendingPathComponent("Undo", isDirectory: true)
+
+    /// Where the undo history is kept across launches. Nil keeps it in
+    /// memory only, as the tests do.
+    var undoStore: UserDefaults?
+    private let undoKey = "undoHistory"
+    /// After a relaunch, what was let go in the last ten minutes can still
+    /// come back.
+    static let undoKeptAcrossLaunch: TimeInterval = 10 * 60
 
     /// Hangs the last thing let go back up where it was, with the same tilt
     /// and sipit. Its file comes back from the Trash or the undo folder.
     func undo() {
         guard let entries = undoStack.popLast() else { return }
+        saveUndo()
         undoOffered = false
         let fm = FileManager.default
         var restored = Set<UUID>()
@@ -486,6 +496,7 @@ final class Line: ObservableObject {
             undoStack.append([entry])
         }
         while undoStack.count > Self.undoLimit { forget(undoStack.removeFirst()) }
+        saveUndo()
         offerUndo()
     }
 
@@ -519,9 +530,52 @@ final class Line: ObservableObject {
         }
     }
 
-    /// Clips from an earlier session are gone for good.
-    nonisolated static func forgetAll() {
-        try? FileManager.default.removeItem(at: undoFolder)
+    // MARK: Undo across launches
+
+    private func saveUndo() {
+        guard let undoStore else { return }
+        let groups: [[[String: Any]]] = undoStack.map { entries in
+            entries.map { entry in
+                var d: [String: Any] = [
+                    "url": entry.item.url.path, "index": entry.index,
+                    "group": entry.group.uuidString, "at": entry.at,
+                ]
+                if let p = entry.position { d["position"] = Double(p) }
+                if let m = entry.movedTo { d["movedTo"] = m.path }
+                return d
+            }
+        }
+        undoStore.set(groups, forKey: undoKey)
+    }
+
+    /// At launch: what was let go in the last ten minutes can come back.
+    /// Older clips in the undo folder are deleted for good.
+    func restoreUndo(now: Date = Date(), folder: URL = Line.undoFolder) {
+        guard let undoStore else { return }
+        let groups = undoStore.array(forKey: undoKey) as? [[[String: Any]]] ?? []
+        undoStack = groups.compactMap { group in
+            let entries: [LetGo] = group.compactMap { d in
+                guard let path = d["url"] as? String, let index = d["index"] as? Int,
+                      let groupID = (d["group"] as? String).flatMap(UUID.init(uuidString:)),
+                      let at = d["at"] as? Date, now.timeIntervalSince(at) < Self.undoKeptAcrossLaunch
+                else { return nil }
+                let url = URL(fileURLWithPath: path)
+                let movedTo = (d["movedTo"] as? String).map { URL(fileURLWithPath: $0) }
+                let source = movedTo ?? url
+                guard FileManager.default.fileExists(atPath: source.path),
+                      let thumb = thumbnail(source) else { return nil }
+                return LetGo(item: Pegged(url: url, thumb: thumb), index: index,
+                             position: (d["position"] as? Double).map { CGFloat($0) },
+                             movedTo: movedTo, group: groupID, at: at)
+            }
+            return entries.isEmpty ? nil : entries
+        }
+        let kept = Set(undoStack.flatMap { $0.compactMap { $0.movedTo?.standardizedFileURL.path } })
+        let stashed = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+        for url in stashed where !kept.contains(url.standardizedFileURL.path) {
+            try? FileManager.default.removeItem(at: url)
+        }
+        saveUndo()
     }
 
     // MARK: Breeze
