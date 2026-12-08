@@ -110,7 +110,12 @@ final class ClipboardWatcher {
             guard text != lastText else { return }
             lastText = text
             if let url = write(Data(text.utf8), ext: "txt") { onNew(url, false) }
-        } else if let image = NSImage(pasteboard: pb), let png = pngData(image) {
+        } else {
+            // PNG is kept as it is. Anything else is converted to PNG away
+            // from the main thread, with the file write: a big image copied
+            // from a photo app would otherwise stutter the line.
+            let png = pb.data(forType: .png)
+            guard let raw = png ?? pb.data(forType: .tiff) ?? NSImage(pasteboard: pb)?.tiffRepresentation else { return }
             lastText = nil
             // A screenshot taken to the clipboard arrives as one item of PNG
             // alone; an image copied from an app brings other kinds of data
@@ -118,11 +123,18 @@ final class ClipboardWatcher {
             // the TIFF and old type names macOS can convert to.
             let items = pb.pasteboardItems ?? []
             let screenshot = items.count == 1 && items[0].types == [.png]
-            if let url = write(png, ext: "png") { onNew(url, screenshot) }
+            let isPNG = png != nil
+            DispatchQueue.global(qos: .utility).async { [weak self] in
+                let data = isPNG ? raw : NSBitmapImageRep(data: raw)?.representation(using: .png, properties: [:])
+                guard let data, let url = Self.write(data, ext: "png") else { return }
+                DispatchQueue.main.async { self?.onNew(url, screenshot) }
+            }
         }
     }
 
-    private func write(_ data: Data, ext: String) -> URL? {
+    private func write(_ data: Data, ext: String) -> URL? { Self.write(data, ext: ext) }
+
+    nonisolated private static func write(_ data: Data, ext: String) -> URL? {
         try? AppFolders.makePrivate(Self.folder)
         let stamp = Self.stampFormatter.string(from: Date())
         let url = Self.folder.appendingPathComponent("Clip \(stamp) \(UUID().uuidString.prefix(4))").appendingPathExtension(ext)
@@ -135,7 +147,7 @@ final class ClipboardWatcher {
         }
     }
 
-    private static let stampFormatter: DateFormatter = {
+    nonisolated private static let stampFormatter: DateFormatter = {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
         f.dateFormat = "yyyy-MM-dd 'at' HH.mm.ss"

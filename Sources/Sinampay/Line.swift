@@ -108,8 +108,15 @@ final class Line: ObservableObject {
 
     @discardableResult
     func hang(_ url: URL, thumb: NSImage? = nil, quietly: Bool = false, flying: Bool = false) -> UUID? {
-        guard !items.contains(where: { $0.url == url && !$0.falling }),
-              let thumb = thumb ?? thumbnail(url) else { return nil }
+        guard !items.contains(where: { $0.url == url && !$0.falling }) else { return nil }
+        // Copying something already on the line moves that card to the
+        // newest end instead of hanging it twice.
+        if let twin = clip(matching: url) {
+            try? FileManager.default.removeItem(at: url)
+            moveToNewest(twin)
+            return nil
+        }
+        guard let thumb = thumb ?? thumbnail(url) else { return nil }
         var item = Pegged(url: url, thumb: thumb)
         item.flying = flying
         items.append(item)
@@ -124,6 +131,30 @@ final class Line: ObservableObject {
         save()
         if !quietly { play("Tink", volume: 0.35) }
         return item.id
+    }
+
+    /// A clip on the line with the same contents as a new clip, if any.
+    /// Sizes are compared first, so most cards are never read.
+    private func clip(matching url: URL) -> UUID? {
+        guard ClipboardWatcher.isClip(url),
+              let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize,
+              let data = try? Data(contentsOf: url) else { return nil }
+        return items.first { item in
+            !item.falling && ClipboardWatcher.isClip(item.url)
+                && item.url.pathExtension.lowercased() == url.pathExtension.lowercased()
+                && (try? item.url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize == size
+                && (try? Data(contentsOf: item.url)) == data
+        }?.id
+    }
+
+    private func moveToNewest(_ id: UUID) {
+        guard let index = items.firstIndex(where: { $0.id == id }) else { return }
+        let item = items.remove(at: index)
+        items.append(item)
+        positions[id] = nil
+        stacking.removeAll { $0 == id }
+        stacking.append(id)
+        save()
     }
 
     /// The capture has reached the line: the real card takes over.

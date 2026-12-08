@@ -104,6 +104,27 @@ import Testing
         #expect(line.liveCount == 2)
     }
 
+    /// Copying the same text twice moves the first note to the newest end
+    /// instead of hanging a second one. Writes to the real Clipboard folder.
+    @Test func copyingTheSameTextAgainMovesTheCard() throws {
+        try FileManager.default.createDirectory(at: ClipboardWatcher.folder, withIntermediateDirectories: true)
+        let first = ClipboardWatcher.folder.appendingPathComponent("Clip test \(UUID().uuidString).txt")
+        let again = ClipboardWatcher.folder.appendingPathComponent("Clip test \(UUID().uuidString).txt")
+        let text = "sipit \(UUID().uuidString)"
+        try Data(text.utf8).write(to: first)
+        try Data(text.utf8).write(to: again)
+        defer {
+            try? FileManager.default.removeItem(at: first)
+            try? FileManager.default.removeItem(at: again)
+        }
+        let id = try #require(line.hang(first))
+        let other = try hang(["other"])
+
+        #expect(line.hang(again) == nil)
+        #expect(!FileManager.default.fileExists(atPath: again.path))
+        #expect(live == other + [id])
+    }
+
     @Test func aTrashedCardComesBackFromTheTrash() throws {
         let ids = try hang(["trashed"])
         let url = try #require(line.items.first?.url)
