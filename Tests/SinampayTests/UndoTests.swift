@@ -154,6 +154,25 @@ import Testing
         #expect(!late.canUndo)
     }
 
+    /// A pinned card is passed over when a full line makes room.
+    @Test func aPinnedCardNeverFallsOffAFullLine() throws {
+        line.maxItems = 2
+        let ids = try hang(["a", "b"])
+        line.togglePin(ids[0])
+        let c = try hang(["c"])
+        #expect(live == [ids[0]] + c)
+        #expect(line.isPinned(ids[0]))
+    }
+
+    /// Take everything down leaves pinned cards up.
+    @Test func takeEverythingDownLeavesPinnedCards() async throws {
+        let ids = try hang(["a", "b", "c"])
+        line.togglePin(ids[1])
+        line.clear()
+        try await Task.sleep(for: .milliseconds(400))
+        #expect(live == [ids[1]])
+    }
+
     @Test func aTrashedCardComesBackFromTheTrash() throws {
         let ids = try hang(["trashed"])
         let url = try #require(line.items.first?.url)

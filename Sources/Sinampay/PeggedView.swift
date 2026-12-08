@@ -87,6 +87,21 @@ struct PeggedView: View {
                     .scaleEffect(hovering ? 1 : 0.6)
                     .allowsHitTesting(false)
             }
+            .overlay(alignment: .topTrailing) {
+                // Pinned: a paperclip over the top corner, always shown.
+                if line.isPinned(item.id) {
+                    Image(systemName: "paperclip")
+                        .font(.system(size: 19, weight: .bold))
+                        // Metal grey: reads on a light card and a dark one.
+                        .foregroundStyle(Color(white: 0.5))
+                        .rotationEffect(.degrees(-35))
+                        .offset(x: -6, y: -6)
+                        .shadow(color: .black.opacity(0.25), radius: 1.5, y: 1)
+                        .allowsHitTesting(false)
+                        .transition(.scale.combined(with: .opacity))
+                }
+            }
+            .animation(.spring(response: 0.3, dampingFraction: 0.6), value: line.isPinned(item.id))
             .overlay(GrabArea(item: item, line: line))
             .overlay(alignment: .bottom) {
                 if copied {

@@ -57,6 +57,9 @@ struct GrabArea: NSViewRepresentable {
                             { line.copyWithBackground(id) }))
         }
         actions.append((L("Quick Look", fil: "Quick Look", es: "Vista rápida"), { line.quickLook(id) }))
+        actions.append(line.isPinned(id)
+            ? (L("Unpin", fil: "Alisin ang pin", es: "Dejar de fijar"), { line.togglePin(id) })
+            : (L("Pin", fil: "I-pin", es: "Fijar"), { line.togglePin(id) }))
         actions.append((L("Open", fil: "Buksan", es: "Abrir"), { line.open(id) }))
         if !item.isText {
             actions.append((L("Edit", fil: "I-edit", es: "Editar"), { line.markup(id) }))

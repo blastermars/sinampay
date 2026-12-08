@@ -83,6 +83,18 @@ final class Line: ObservableObject {
     private let storeKey = "pegged"
     private let positionsKey = "peggedPositions"
     private let stackingKey = "peggedStacking"
+    private let pinnedKey = "peggedPinned"
+
+    /// Pinned cards never fall off a full line and stay up through "Take
+    /// everything down". Only the cross or a drag takes them down.
+    @Published private(set) var pinned: Set<UUID> = []
+
+    func isPinned(_ id: UUID) -> Bool { pinned.contains(id) }
+
+    func togglePin(_ id: UUID) {
+        if pinned.contains(id) { pinned.remove(id) } else { pinned.insert(id) }
+        save()
+    }
 
     init() {
         scheduleGust()
@@ -124,8 +136,8 @@ final class Line: ObservableObject {
         // A full line lets the oldest photo fall off the far end. If it is
         // one of ours, its file goes with it, or the folder would fill up
         // with screenshots and clips nobody can see. It can still come back
-        // with Undo, like anything you let go yourself.
-        while liveCount > maxItems, let oldest = items.first(where: { !$0.falling }) {
+        // with Undo, like anything you let go yourself. Pinned cards stay.
+        while liveCount > maxItems, let oldest = items.first(where: { !$0.falling && !pinned.contains($0.id) }) {
             discard(oldest.id, quietly: true)
         }
         save()
@@ -174,6 +186,7 @@ final class Line: ObservableObject {
         items[i].falling = true
         hitRects[id] = nil
         positions[id] = nil
+        pinned.remove(id)
         stacking.removeAll { $0 == id }
         save()
         if !quietly { play("Pop", volume: 0.25) }
@@ -186,7 +199,7 @@ final class Line: ObservableObject {
     /// "Take everything down": the same as the cross on every photo, and one
     /// Undo brings them all back.
     func clear() {
-        let live = items.filter { !$0.falling }
+        let live = items.filter { !$0.falling && !pinned.contains($0.id) }
         let group = UUID()
         for (n, item) in live.enumerated() {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.06 * Double(n)) { [weak self] in
@@ -487,7 +500,7 @@ final class Line: ObservableObject {
         // what was just put back. What falls off can come back in turn.
         let bumped = UUID()
         while liveCount > maxItems,
-              let oldest = items.first(where: { !$0.falling && !restored.contains($0.id) }) {
+              let oldest = items.first(where: { !$0.falling && !restored.contains($0.id) && !pinned.contains($0.id) }) {
             discard(oldest.id, quietly: true, group: bumped)
         }
         save()
@@ -612,6 +625,7 @@ final class Line: ObservableObject {
         UserDefaults.standard.set(saved, forKey: positionsKey)
         let paths = Dictionary(uniqueKeysWithValues: live.map { ($0.id, $0.url.path) })
         UserDefaults.standard.set(stacking.compactMap { paths[$0] }, forKey: stackingKey)
+        UserDefaults.standard.set(pinned.compactMap { paths[$0] }, forKey: pinnedKey)
     }
 
     /// Called once the line knows how many photos fit on this screen, so a
@@ -620,10 +634,11 @@ final class Line: ObservableObject {
         let paths = UserDefaults.standard.stringArray(forKey: storeKey) ?? []
         let saved = UserDefaults.standard.dictionary(forKey: positionsKey) as? [String: Double] ?? [:]
         let stacked = UserDefaults.standard.stringArray(forKey: stackingKey) ?? []
+        let pinnedPaths = Set(UserDefaults.standard.stringArray(forKey: pinnedKey) ?? [])
         for path in paths where FileManager.default.fileExists(atPath: path) {
-            if let id = hang(URL(fileURLWithPath: path), quietly: true), let f = saved[path] {
-                positions[id] = CGFloat(f)
-            }
+            guard let id = hang(URL(fileURLWithPath: path), quietly: true) else { continue }
+            if let f = saved[path] { positions[id] = CGFloat(f) }
+            if pinnedPaths.contains(path) { pinned.insert(id) }
         }
         // Overlapping cards stack the way they did; any not in the saved order
         // keep the order they hung in, at the back.
