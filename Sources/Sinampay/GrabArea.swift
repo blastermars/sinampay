@@ -52,7 +52,7 @@ struct GrabArea: NSViewRepresentable {
         var actions: [(String, () -> Void)] = [
             (L("Copy", fil: "Kopyahin", es: "Copiar"), { line.copy(id) }),
         ]
-        if !item.isText {
+        if item.isPicture {
             actions.append((L("Copy with background", fil: "Kopyahin nang may background", es: "Copiar con fondo"),
                             { line.copyWithBackground(id) }))
             actions.append((L("Copy Text", fil: "Kopyahin ang Teksto", es: "Copiar texto"), { line.copyText(id) }))
@@ -62,7 +62,7 @@ struct GrabArea: NSViewRepresentable {
             ? (L("Unpin", fil: "Alisin ang pin", es: "Dejar de fijar"), { line.togglePin(id) })
             : (L("Pin", fil: "I-pin", es: "Fijar"), { line.togglePin(id) }))
         actions.append((L("Open", fil: "Buksan", es: "Abrir"), { line.open(id) }))
-        if !item.isText {
+        if item.isPicture {
             actions.append((L("Edit", fil: "I-edit", es: "Editar"), { line.markup(id) }))
         }
         actions.append((L("Show in Finder", fil: "Ipakita sa Finder", es: "Mostrar en Finder"), { line.reveal(id) }))
@@ -91,6 +91,8 @@ struct GrabArea: NSViewRepresentable {
         view.setAccessibilityRole(.button)
         view.setAccessibilityLabel(item.isText
             ? L("Copied text: ", fil: "Kinopyang teksto: ", es: "Texto copiado: ") + String((view.text ?? "").prefix(120))
+            : item.isVideo
+            ? L("Screen recording ", fil: "Screen recording ", es: "Grabación ") + item.url.deletingPathExtension().lastPathComponent
             : L("Screenshot ", fil: "Screenshot ", es: "Captura ") + item.url.deletingPathExtension().lastPathComponent)
         view.setAccessibilityHelp(L("Press to copy", fil: "Pindutin para kopyahin", es: "Pulsa para copiar"))
         view.setAccessibilityCustomActions((primary.dropFirst() + [(discardTitle, { line.discard(id) })]).map { title, action in

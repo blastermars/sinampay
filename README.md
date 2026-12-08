@@ -78,6 +78,9 @@ Sharing one in a post or a slide? Right-click it and choose **Copy with
 background**: it lands on your clipboard on a fiesta gradient in the colours of
 its sipit, with room around it, rounded corners and a soft shadow.
 
+**Screen recordings** hang too, with their first frame and a play mark.
+Space plays one in Quick Look, and a long press opens it in QuickTime.
+
 **Clips** hang too. Copy some text or an image and it joins the line
 quietly, without pulling it down over your work. Text hangs as a little note
 on warm paper. Click it to copy it again. Anything your password manager

@@ -25,6 +25,12 @@ final class ScreenshotWatcher {
     private let onChange: () -> Void
 
     static let imageExtensions: Set<String> = ["png", "jpg", "jpeg", "heic", "tif", "tiff", "gif", "webp"]
+    /// Screen recordings from Cmd+Shift+5, or any video in a dedicated folder.
+    static let videoExtensions: Set<String> = ["mov", "mp4", "m4v"]
+    /// How macOS names a screen recording, in the languages the app speaks.
+    static let recordingPrefixes = ["Screen Recording", "Grabación de pantalla"]
+
+    static func isVideo(_ url: URL) -> Bool { videoExtensions.contains(url.pathExtension.lowercased()) }
 
     static let desktop = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Desktop", isDirectory: true)
 
@@ -128,6 +134,10 @@ final class ScreenshotWatcher {
     }
 
     private func isCandidate(_ url: URL) -> Bool {
+        if Self.isVideo(url) {
+            guard onlyTaggedScreenshots else { return true }
+            return isScreenCapture(url) || Self.recordingPrefixes.contains { url.lastPathComponent.hasPrefix($0) }
+        }
         guard Self.imageExtensions.contains(url.pathExtension.lowercased()) else { return false }
         return onlyTaggedScreenshots ? isScreenCapture(url) : true
     }

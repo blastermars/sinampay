@@ -1,4 +1,5 @@
 import AppKit
+import AVFoundation
 import Combine
 import os
 import SwiftUI
@@ -19,6 +20,10 @@ struct Pegged: Identifiable, Equatable {
 
     /// Copied text, kept as a .txt file in the clipboard folder.
     var isText: Bool { ClipboardWatcher.isText(url) }
+    /// A screen recording: it plays in Quick Look and opens in QuickTime.
+    var isVideo: Bool { ScreenshotWatcher.isVideo(url) }
+    /// Text and video have no pixels to edit, read or frame.
+    var isPicture: Bool { !isText && !isVideo }
     var sipit: NSColor { Palette.sipit(for: id) }
 
     static func == (a: Pegged, b: Pegged) -> Bool {
@@ -105,7 +110,7 @@ final class Line: ObservableObject {
 
     /// Makes the thumbnail away from the main thread, so a large image never
     /// stutters the line, then hangs it.
-    func hangLater(_ url: URL, quietly: Bool = false, flying: Bool = false,
+    func hangLater(_ url: URL, quietly: Bool = false, flying: Bool = false, attempt: Int = 0,
                    completion: @escaping (UUID?) -> Void = { _ in }) {
         if ClipboardWatcher.isText(url) {
             completion(hang(url, thumb: textThumbnail(url), quietly: quietly, flying: flying))
@@ -114,6 +119,14 @@ final class Line: ObservableObject {
         DispatchQueue.global(qos: .userInitiated).async {
             let thumb = makeThumbnail(url)
             DispatchQueue.main.async {
+                // A recording can still be being written when it appears:
+                // its first frame is tried again for a few seconds.
+                if thumb == nil, ScreenshotWatcher.isVideo(url), attempt < 6 {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                        self.hangLater(url, quietly: quietly, flying: flying, attempt: attempt + 1, completion: completion)
+                    }
+                    return
+                }
                 completion(self.hang(url, thumb: thumb, quietly: quietly, flying: flying))
             }
         }
@@ -186,7 +199,8 @@ final class Line: ObservableObject {
 
     /// Whether a dropped file is something the line can show.
     nonisolated static func canHang(_ url: URL) -> Bool {
-        url.isFileURL && ScreenshotWatcher.imageExtensions.contains(url.pathExtension.lowercased())
+        url.isFileURL && (ScreenshotWatcher.imageExtensions.contains(url.pathExtension.lowercased())
+                          || ScreenshotWatcher.isVideo(url))
     }
 
     /// The capture has reached the line: the real card takes over.
@@ -256,7 +270,7 @@ final class Line: ObservableObject {
     /// The screenshot on a gradient in its sipit's colours, for a post or a
     /// slide. Drawn away from the main thread: a full screen capture is big.
     func copyWithBackground(_ id: UUID) {
-        guard let item = items.first(where: { $0.id == id }), !item.isText else { return }
+        guard let item = items.first(where: { $0.id == id }), item.isPicture else { return }
         let url = item.url, sipit = item.sipit
         DispatchQueue.global(qos: .userInitiated).async {
             let png = Background.png(of: url, sipit: sipit)
@@ -274,7 +288,7 @@ final class Line: ObservableObject {
     /// The text in a screenshot, read on this Mac, onto the clipboard.
     /// A beep when there is none.
     func copyText(_ id: UUID) {
-        guard let item = items.first(where: { $0.id == id }), !item.isText else { return }
+        guard let item = items.first(where: { $0.id == id }), item.isPicture else { return }
         let url = item.url
         DispatchQueue.global(qos: .userInitiated).async {
             let text = OCR.text(in: url)
@@ -440,10 +454,10 @@ final class Line: ObservableObject {
     /// clip in the default text editor.
     func markup(_ id: UUID) {
         guard let item = items.first(where: { $0.id == id }) else { return }
-        if item.isText {
-            NSWorkspace.shared.open(item.url)
-        } else {
+        if item.isPicture {
             Markup.shared.edit(item.url)
+        } else {
+            NSWorkspace.shared.open(item.url)
         }
     }
 
@@ -751,6 +765,7 @@ final class Line: ObservableObject {
 }
 
 func makeThumbnail(_ url: URL, maxPixels: Int = 480) -> NSImage? {
+    if ScreenshotWatcher.isVideo(url) { return videoThumbnail(url, maxPixels: maxPixels) }
     guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
     let options: [CFString: Any] = [
         kCGImageSourceCreateThumbnailFromImageAlways: true,
@@ -759,4 +774,19 @@ func makeThumbnail(_ url: URL, maxPixels: Int = 480) -> NSImage? {
     ]
     guard let cg = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
     return NSImage(cgImage: cg, size: NSSize(width: cg.width, height: cg.height))
+}
+
+/// The first frame of a recording, or nil while it cannot be read yet.
+func videoThumbnail(_ url: URL, maxPixels: Int = 480) -> NSImage? {
+    let generator = AVAssetImageGenerator(asset: AVURLAsset(url: url))
+    generator.appliesPreferredTrackTransform = true
+    generator.maximumSize = CGSize(width: maxPixels, height: maxPixels)
+    let done = DispatchSemaphore(value: 0)
+    var frame: CGImage?
+    generator.generateCGImageAsynchronously(for: CMTime(seconds: 0.1, preferredTimescale: 600)) { image, _, _ in
+        frame = image
+        done.signal()
+    }
+    guard done.wait(timeout: .now() + 5) == .success, let frame else { return nil }
+    return NSImage(cgImage: frame, size: NSSize(width: frame.width, height: frame.height))
 }
