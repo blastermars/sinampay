@@ -51,9 +51,9 @@ Move away and it's gone.
 | Tidy up the line, in the menu bar | Snap every card back into even slots. |
 | Drag to the Trash, or click the cross | Let it go. |
 | Click Undo, or press <kbd>⌘</kbd>&thinsp;<kbd>Z</kbd> with the pointer on the line | Hang it back up where it was. The last ten things you let go can come back, including cards that fell off a full line. |
-| Rest the pointer in the menu bar | Bring the line down on that screen. How quickly is up to you, in the menu bar. |
+| Rest the pointer in the menu bar | Bring the line down on that screen. How quickly is up to you, in Settings. |
 | Click anything in the menu bar | Put it away. |
-| <kbd>⌃</kbd>&thinsp;<kbd>⌥</kbd>&thinsp;<kbd>S</kbd> | Show or hide the line. Change it from the menu bar. |
+| <kbd>⌃</kbd>&thinsp;<kbd>⌥</kbd>&thinsp;<kbd>S</kbd> | Show or hide the line. Change it in Settings. |
 
 <br>
 
@@ -64,7 +64,7 @@ screenshots<sup>1</sup> and they skip the Desktop entirely: no floating
 thumbnail, no five-second wait, and only what you drag out is kept.
 
 Want to crop it or point something out first? Turn on **Edit before
-hanging** in the menu bar, and each new screenshot opens in the editor before
+hanging** in Settings, and each new screenshot opens in the editor before
 it hangs: crop it, draw arrows, add text, and it hangs when you're done.
 Cancel, and it hangs as it was. A screenshot taken to the clipboard works too,
 and the clipboard gets the edited version.
@@ -77,8 +77,8 @@ its sipit, with room around it, rounded corners and a soft shadow.
 quietly, without pulling it down over your work. Text hangs as a little note
 on warm paper. Click it to copy it again. Anything your password manager
 marks as private is never kept, nor anything copied in Terminal, iTerm,
-Ghostty, Keychain Access or Passwords, and you can turn clipboard history
-off.
+Ghostty, Keychain Access or Passwords. Change that list, or turn clipboard
+history off, in Settings.
 
 <br>
 
@@ -170,5 +170,5 @@ here.
 ---
 
 <sub>
-1. On first launch, Sinampay offers to handle your screenshots. If you accept, it turns off the floating thumbnail and saves new screenshots to its own folder, two settings also found under Options in Cmd+Shift+5. Your previous settings are saved and restored when Sinampay quits, when the option is turned off from the menu bar, and on the next launch if the app ever crashes. If you pick another save location in Cmd+Shift+5, Sinampay follows your choice. Sinampay hides automatically while an app is in full screen.
+1. On first launch, Sinampay offers to handle your screenshots. If you accept, it turns off the floating thumbnail and saves new screenshots to its own folder, two settings also found under Options in Cmd+Shift+5. Your previous settings are saved and restored when Sinampay quits, when the option is turned off in Settings, and on the next launch if the app ever crashes. If you pick another save location in Cmd+Shift+5, Sinampay follows your choice. Sinampay hides automatically while an app is in full screen.
 </sub>

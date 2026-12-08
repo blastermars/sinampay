@@ -6,7 +6,7 @@ import SwiftUI
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
-    private let line = Line()
+    let line = Line()
     private var panel: LinePanel!
     private var statusItem: NSStatusItem!
     private var watcher: ScreenshotWatcher!
@@ -14,10 +14,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// ignores the screenshot settings (macOS 27 renamed one), captures keep
     /// landing on the Desktop, and they still hang on the line.
     private var safetyWatcher: ScreenshotWatcher?
-    private var clipboard: ClipboardWatcher!
+    private(set) var clipboard: ClipboardWatcher!
     private var folderCheck: Timer?
     private var signalSources: [DispatchSourceSignal] = []
     private var hotKey: HotKey?
+    private let settings = SettingsWindow()
+    var hotKeyIsRegistered: Bool { hotKey?.isRegistered == true }
     private var cancellables = Set<AnyCancellable>()
     private var mouseTimer: Timer?
     private var moveMonitors: [Any] = []
@@ -223,7 +225,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    private func setInbox(_ on: Bool) {
+    func setInbox(_ on: Bool) {
         Inbox.isEnabled = on
         if on { Inbox.apply() } else { Inbox.restore() }
         startWatcher()
@@ -328,10 +330,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // MARK: Marking up before hanging
 
-    /// Chosen from the menu bar: each new screenshot, saved to a file or
+    /// Chosen in Settings: each new screenshot, saved to a file or
     /// taken to the clipboard, opens in Markup first, and hangs once the
     /// editor closes, edited or as it was.
-    private static var markUpFirst: Bool {
+    static var markUpFirst: Bool {
         get { UserDefaults.standard.bool(forKey: "markUpFirst") }
         set { UserDefaults.standard.set(newValue, forKey: "markUpFirst") }
     }
@@ -526,15 +528,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// How long the cursor rests in the menu bar before the line comes down.
     /// Instant feels snappiest; a short wait keeps a quick trip to a menu
-    /// from bringing the line along. Chosen from the menu bar.
-    private static let revealSpeeds: [(seconds: TimeInterval, title: String)] = [
+    /// from bringing the line along. Chosen in Settings.
+    static let revealSpeeds: [(seconds: TimeInterval, title: String)] = [
         (0, L("Instantly", fil: "Agad-agad", es: "Al instante")),
         (0.1, L("Quickly", fil: "Mabilis", es: "Rápido")),
         (0.25, L("After a moment", fil: "Pagkaraan ng saglit", es: "Tras un momento")),
         (0.5, L("Slowly", fil: "Dahan-dahan", es: "Despacio")),
     ]
 
-    private static var revealDelay: TimeInterval {
+    static var revealDelay: TimeInterval {
         get { UserDefaults.standard.object(forKey: "revealDelay") as? Double ?? 0.1 }
         set { UserDefaults.standard.set(newValue, forKey: "revealDelay") }
     }
@@ -650,7 +652,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // MARK: Shortcut
 
-    private func registerHotKey() {
+    func registerHotKey() {
         hotKey = nil
         guard let preset = HotKey.chosen else { return }
         hotKey = HotKey(preset) { [weak self] in self?.toggle() }
@@ -704,62 +706,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         menu.addItem(.separator())
 
-        let inbox = ClosureMenuItem(L("Handle screenshots", fil: "Asikasuhin ang mga screenshot", es: "Encargarse de las capturas")) { [weak self] in
-            self?.setInbox(!Inbox.isEnabled)
-        }
-        inbox.state = Inbox.isEnabled ? .on : .off
-        inbox.toolTip = L("Screenshots hang instantly and skip the Desktop",
-                          fil: "Agad na isinasampay ang mga screenshot at hindi na dumadaan sa Desktop",
-                          es: "Las capturas se cuelgan al instante y no pasan por el Escritorio")
-        menu.addItem(inbox)
-
-        let markUp = ClosureMenuItem(L("Edit before hanging", fil: "I-edit bago isampay", es: "Editar antes de colgar")) {
-            Self.markUpFirst.toggle()
-        }
-        markUp.state = Self.markUpFirst ? .on : .off
-        markUp.toolTip = L("New screenshots open in the editor first, and hang when you're done",
-                           fil: "Bubukas muna sa editor ang bagong screenshot, at isasampay kapag tapos ka na",
-                           es: "Las capturas nuevas se abren primero en el editor y se cuelgan al terminar")
-        menu.addItem(markUp)
-
-        let clips = ClosureMenuItem(L("Hang what I copy", fil: "Isampay ang kinokopya ko", es: "Colgar lo que copio")) { [weak self] in
-            guard let self else { return }
-            self.clipboard.isEnabled.toggle()
-        }
-        clips.state = clipboard.isEnabled ? .on : .off
-        clips.toolTip = L("Copied text and images hang on the line. Passwords marked private by your password manager are never kept.",
-                          fil: "Isinasampay ang kinopyang teksto at larawan. Hindi kailanman itinatago ang mga password na minarkahang pribado ng iyong password manager.",
-                          es: "El texto y las imágenes que copias se cuelgan. Nunca se guardan las contraseñas que tu gestor marca como privadas.")
-        menu.addItem(clips)
-
         menu.addItem(ClosureMenuItem(L("Open screenshots folder", fil: "Buksan ang folder ng screenshot", es: "Abrir carpeta de capturas")) { [weak self] in
             guard let self else { return }
             NSWorkspace.shared.open(self.watcher.folder)
         })
-
-        menu.addItem(.separator())
-
-        let sound = ClosureMenuItem(L("Sounds", fil: "Tunog", es: "Sonidos")) { [weak self] in
+        menu.addItem(ClosureMenuItem(L("Settings…", fil: "Settings…", es: "Ajustes…"), key: ",") { [weak self] in
             guard let self else { return }
-            self.line.soundOn.toggle()
-        }
-        sound.state = line.soundOn ? .on : .off
-        menu.addItem(sound)
-
-        let banderitas = ClosureMenuItem(L("Fiesta banderitas", fil: "Banderitas ng pista", es: "Banderitas de fiesta")) { [weak self] in
-            self?.line.banderitasOn.toggle()
-        }
-        banderitas.state = line.banderitasOn ? .on : .off
-        menu.addItem(banderitas)
-
-        menu.addItem(shortcutMenuItem())
-        menu.addItem(revealSpeedMenuItem())
-
-        let login = ClosureMenuItem(L("Open at login", fil: "Buksan pag-login", es: "Abrir al iniciar sesión")) {
-            AppDelegate.toggleLaunchAtLogin()
-        }
-        login.state = SMAppService.mainApp.status == .enabled ? .on : .off
-        menu.addItem(login)
+            self.settings.show(app: self)
+        })
 
         menu.addItem(.separator())
         menu.addItem(ClosureMenuItem(L("About Sinampay", fil: "Tungkol sa Sinampay", es: "Acerca de Sinampay")) {
@@ -771,51 +725,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         })
     }
 
-    private func shortcutMenuItem() -> NSMenuItem {
-        let item = NSMenuItem(title: L("Shortcut", fil: "Shortcut", es: "Atajo"), action: nil, keyEquivalent: "")
-        let sub = NSMenu()
-        for preset in HotKey.presets {
-            let choice = ClosureMenuItem(Self.describe(preset)) { [weak self] in
-                HotKey.chosen = preset
-                self?.registerHotKey()
-            }
-            choice.state = HotKey.chosen?.id == preset.id ? .on : .off
-            sub.addItem(choice)
-        }
-        let none = ClosureMenuItem(L("None", fil: "Wala", es: "Ninguno")) { [weak self] in
-            HotKey.chosen = nil
-            self?.registerHotKey()
-        }
-        none.state = HotKey.chosen == nil ? .on : .off
-        sub.addItem(none)
-        if let preset = HotKey.chosen, hotKey?.isRegistered != true {
-            sub.addItem(.separator())
-            let warning = NSMenuItem(
-                title: L("\(Self.describe(preset)) is taken by another app",
-                         fil: "Gamit na ng ibang app ang \(Self.describe(preset))",
-                         es: "Otra app ya usa \(Self.describe(preset))"),
-                action: nil, keyEquivalent: "")
-            warning.isEnabled = false
-            sub.addItem(warning)
-        }
-        item.submenu = sub
-        return item
-    }
-
-    private func revealSpeedMenuItem() -> NSMenuItem {
-        let item = NSMenuItem(title: L("Show line from the menu bar", fil: "Ipakita mula sa menu bar", es: "Mostrar desde la barra de menús"),
-                              action: nil, keyEquivalent: "")
-        let sub = NSMenu()
-        for speed in Self.revealSpeeds {
-            let choice = ClosureMenuItem(speed.title) { Self.revealDelay = speed.seconds }
-            choice.state = abs(Self.revealDelay - speed.seconds) < 0.001 ? .on : .off
-            sub.addItem(choice)
-        }
-        item.submenu = sub
-        return item
-    }
-
-    private static func describe(_ preset: HotKey.Preset) -> String {
+    static func describe(_ preset: HotKey.Preset) -> String {
         var s = ""
         if preset.mask.contains(.control) { s += "⌃" }
         if preset.mask.contains(.option) { s += "⌥" }
@@ -824,7 +734,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return s + (preset.key == " " ? L("Space", fil: "Space", es: "Espacio") : preset.key.uppercased())
     }
 
-    private static func toggleLaunchAtLogin() {
+    static var opensAtLogin: Bool { SMAppService.mainApp.status == .enabled }
+
+    static func toggleLaunchAtLogin() {
         do {
             if SMAppService.mainApp.status == .enabled {
                 try SMAppService.mainApp.unregister()
