@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: macos-26-intel  # Intel Macs; the arm64 pool keeps running out of capacity
     steps:
       - uses: actions/checkout@v4
       - name: Build
